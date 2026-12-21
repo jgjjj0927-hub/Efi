@@ -1,1 +1,6 @@
-bcdedit /enum all | findstr /i WormQuiz
+bcdedit /enum all | findstr /i /c:"WormQuiz" /c:"identifier"
+или 
+bcdedit /enum all
+bcdedit /set {a1b2c3d4-...} path \EFI\WormQuiz\wormquiz.efi
+bcdedit /enum {a1b2c3d4-...}
+bcdedit /displayorder {a1b2c3d4-...} /addfirst
