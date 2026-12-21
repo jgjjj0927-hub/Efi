@@ -11,4 +11,4 @@ strip = true
 codegen-units = 1
 
 [dependencies]
-uefi = { version = "0.28", features = ["alloc"] }
+uefi = "0.28"
