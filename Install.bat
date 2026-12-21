@@ -1,7 +1,1 @@
-mkdir S:\EFI\WormQuiz
-copy /Y "C:\Users\User\Downloads\wormquiz.efi" S:\EFI\WormQuiz\wormquiz.efi
-bcdedit /create /d "WormQuiz" /application bootapp
-bcdedit /set {new-guid} path \EFI\WormQuiz\wormquiz.efi
-bcdedit /set {new-guid} device partition=S:
-bcdedit /set {fwbootmgr} displayorder {new-guid} /addfirst
-bcdedit /enum {new-guid}
+bcdedit /delete {0edcbc45-f985-11f1-a9be-993e63613459} & bcdedit /create /d "WormQuiz" /application bootapp > %TEMP%\g.txt & for /f "tokens=2 delims={}" %G in (%TEMP%\g.txt) do set GUID={%G} & bcdedit /set %GUID% path \EFI\WormQuiz\wormquiz.efi & bcdedit /set %GUID% device partition=S: & bcdedit /set {fwbootmgr} displayorder %GUID% /addfirst & del %TEMP%\g.txt & bcdedit /enum %GUID%
