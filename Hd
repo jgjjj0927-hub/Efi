@@ -1,1 +1,5 @@
- mkdir S:\EFI\WormQuiz && copy "C:\Users\User\Downloads\wormquiz.efi" S:\EFI\WormQuiz\wormquiz.efi && for /f "tokens=3" %a in ('bcdedit /copy {bootmgr} /d "WormQuiz"') do set GUID=%a && bcdedit /set %GUID% path \EFI\WormQuiz\wormquiz.efi && bcdedit /displayorder %GUID% /addfirst
+C:\Windows\System32>set GUID=скопирована   && bcdedit /set %GUID% path \EFI\WormQuiz\wormquiz.efi   && bcdedit /displayorder %GUID% /addfirst
+Указанный тип элемента данных не распознан или не применим к
+указанному элементу.
+Для получения справки введите "bcdedit /?".
+Элемент не найден.
