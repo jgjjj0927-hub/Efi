@@ -1,13 +1,14 @@
 #![no_std]
 #![no_main]
 
+use core::ffi::c_void;
 use core::fmt::Write;
 use core::panic::PanicInfo;
 use uefi::prelude::*;
 use uefi::proto::console::text::{Input, Key};
 use uefi::table::boot::{OpenProtocolAttributes, OpenProtocolParams};
 use uefi::table::runtime::{VariableAttributes, VariableVendor};
-use uefi::{cstr16, guid, CStr16, Guid};
+use uefi::{cstr16, guid, CStr16, Guid, Handle};
 
 const STATE_VAR: &CStr16 = cstr16!("WormQuizState");
 const VENDOR_GUID: Guid = guid!("8f0f1b7a-4c2d-4e9a-9a3b-1a2b3c4d5e6f");
@@ -166,18 +167,24 @@ fn read_line(st: &mut SystemTable<Boot>) -> ([u8; 128], usize) {
     let mut len = 0usize;
 
     let bs = st.boot_services();
+    let null = match unsafe { Handle::from_ptr(core::ptr::null_mut::<c_void>()) } {
+        Some(h) => h,
+        None => return (buf, 0),
+    };
     let params = OpenProtocolParams {
-        handle: unsafe { Handle::from_raw(core::ptr::null_mut()) },
-        agent: unsafe { Handle::from_raw(core::ptr::null_mut()) },
+        handle: null,
+        agent: null,
         controller: None,
     };
-    let input_opt = unsafe {
+    let input_res = unsafe {
         bs.open_protocol::<Input>(params, OpenProtocolAttributes::GetProtocol)
     };
-    let Some(mut scoped) = input_opt else {
+    let Ok(mut scoped) = input_res else {
         return (buf, 0);
     };
-    let input = scoped.get_mut();
+    let Some(input) = scoped.get_mut() else {
+        return (buf, 0);
+    };
 
     loop {
         match input.read_key() {
@@ -206,9 +213,7 @@ fn read_line(st: &mut SystemTable<Boot>) -> ([u8; 128], usize) {
                 }
                 write_char(st, c);
             }
-            Ok(Some(Key::Special(_))) => {
-                // игнорируем специальные клавиши
-            }
+            Ok(Some(Key::Special(_))) => {}
             Ok(None) => {
                 st.boot_services().stall(10_000);
             }
