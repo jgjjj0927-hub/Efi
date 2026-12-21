@@ -1,1 +1,1 @@
-mkdir S:\EFI\WormQuiz 2>nul && copy /Y "C:\Users\User\Downloads\wormquiz.efi" S:\EFI\WormQuiz\wormquiz.efi && bcdedit /copy {bootmgr} /d "WormQuiz" > %TEMP%\bcd.txt && for /f "tokens=*" %i in ('findstr /R "{[0-9a-fA-F-]*}" %TEMP%\bcd.txt') do set GUID=%i && bcdedit /set %GUID% path \EFI\WormQuiz\wormquiz.efi && bcdedit /displayorder %GUID% /addfirst && del %TEMP%\bcd.txt
+bcdedit /enum all | findstr /i WormQuiz
