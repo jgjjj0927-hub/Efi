@@ -1,3 +1,0 @@
-bcdedit /enum {0edcbc45-f985-11f1-a9be-993e63613459}
-bcdedit /set {fwbootmgr} displayorder {0edcbc45-f985-11f1-a9be-993e63613459} /addfirst
-bcdedit /enum {fwbootmgr}
