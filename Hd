@@ -1,3 +1,13 @@
-bcdedit /set {0edcbc45-f985-11f1-a9be-993e63613459} path \EFI\WormQuiz\wormquiz.efi
-bcdedit /set {fwbootmgr} displayorder {0edcbc45-f985-11f1-a9be-993e63613459} /addfirst
-bcdedit /enum {0edcbc45-f985-11f1-a9be-993e63613459}
+Диспетчер загрузки Windows
+--------------------
+идентификатор           {0edcbc45-f985-11f1-a9be-993e63613459}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             WormQuiz
+locale                  ru-RU
+inherit                 {globalsettings}
+default                 {current}
+resumeobject            {0edcbc41-f985-11f1-a9be-993e63613459}
+displayorder            {current}
+toolsdisplayorder       {memdiag}
+timeout                 30
