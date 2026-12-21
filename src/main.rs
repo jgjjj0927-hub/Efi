@@ -4,11 +4,12 @@
 use core::fmt::Write;
 use core::panic::PanicInfo;
 use uefi::prelude::*;
-use uefi::proto::console::text::{Input, Key, KeySpecial};
+use uefi::proto::console::text::{Input, Key, ScanCode};
+use uefi::table::boot::{OpenProtocolAttributes, OpenProtocolParams};
 use uefi::table::runtime::{VariableAttributes, VariableVendor};
-use uefi::{guid, Guid};
+use uefi::{cstr16, guid, CStr16, Guid};
 
-const STATE_VAR: &str = "WormQuizState";
+const STATE_VAR: &CStr16 = cstr16!("WormQuizState");
 const VENDOR_GUID: Guid = guid!("8f0f1b7a-4c2d-4e9a-9a3b-1a2b3c4d5e6f");
 
 const QUESTIONS: &[(&str, &[&str])] = &[
@@ -43,11 +44,11 @@ fn load_state(st: &SystemTable<Boot>) -> QuizState {
     let vendor = VariableVendor(VENDOR_GUID);
     let mut buf = [0u8; 16];
     match unsafe { rt.get_variable(STATE_VAR, &vendor, &mut buf) } {
-        Ok((size, _)) if size == 16 => QuizState {
-            index: u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]),
-            correct: u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]),
-            wrong: u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]),
-            passed: u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]),
+        Ok((data, _)) if data.len() == 16 => QuizState {
+            index: u32::from_le_bytes([data[0], data[1], data[2], data[3]]),
+            correct: u32::from_le_bytes([data[4], data[5], data[6], data[7]]),
+            wrong: u32::from_le_bytes([data[8], data[9], data[10], data[11]]),
+            passed: u32::from_le_bytes([data[12], data[13], data[14], data[15]]),
         },
         _ => QuizState::new(),
     }
@@ -98,14 +99,14 @@ fn main(_image_handle: Handle, mut st: SystemTable<Boot>) -> Status {
                 let _ = st.stdout().write_str("#         Молодец! Вы прошли игру.     #\r\n");
                 let _ = st.stdout().write_str("#                                      #\r\n");
                 let _ = st.stdout().write_str("########################################\r\n");
-                unsafe { st.boot_services().stall(3_000_000); }
+                st.boot_services().stall(3_000_000);
                 return Status::SUCCESS;
             }
             state.index = (state.index + 1) % QUESTIONS.len() as u32;
             save_state(&st, &state);
             let _ = st.stdout().clear();
             let _ = st.stdout().write_str("\r\n\r\n   Верно!\r\n");
-            unsafe { st.boot_services().stall(1_500_000); }
+            st.boot_services().stall(1_500_000);
         } else {
             state.wrong += 1;
             state.correct = 0;
@@ -114,13 +115,13 @@ fn main(_image_handle: Handle, mut st: SystemTable<Boot>) -> Status {
                 let _ = st.stdout().clear();
                 draw_screen(&mut st, question);
                 let _ = st.stdout().write_str("\r\n   Уже скоро.\r\n");
-                unsafe { st.boot_services().stall(2_000_000); }
+                st.boot_services().stall(2_000_000);
                 continue;
             }
             let _ = st.stdout().clear();
             draw_screen(&mut st, question);
             let _ = st.stdout().write_str("\r\n   Неверно. Попробуй снова.\r\n");
-            unsafe { st.boot_services().stall(1_500_000); }
+            st.boot_services().stall(1_500_000);
         }
     }
 }
@@ -165,8 +166,16 @@ fn redraw_input(st: &mut SystemTable<Boot>, buf: &[u8]) {
 fn read_line(st: &mut SystemTable<Boot>) -> ([u8; 128], usize) {
     let mut buf = [0u8; 128];
     let mut len = 0usize;
+
     let bs = st.boot_services();
-    let input_handle = unsafe { bs.locate_protocol::<Input>() };
+    let params = OpenProtocolParams {
+        handle: uefi::Handle::from(0usize),
+        agent: uefi::Handle::from(0usize),
+        controller: None,
+    };
+    let input_handle = unsafe {
+        bs.open_protocol::<Input>(params, OpenProtocolAttributes::GET_PROTOCOL)
+    };
     let Ok(mut scoped) = input_handle else {
         return (buf, 0);
     };
@@ -195,16 +204,20 @@ fn read_line(st: &mut SystemTable<Boot>) -> ([u8; 128], usize) {
                 }
                 write_char(st, c);
             }
-            Ok(Some(Key::Special(KeySpecial::Enter))) => break,
-            Ok(Some(Key::Special(KeySpecial::Backspace))) => {
-                if len > 0 {
-                    len -= 1;
-                    while len > 0 && (buf[len] & 0xC0) == 0x80 { len -= 1; }
+            Ok(Some(Key::Special(sc))) => {
+                if sc == ScanCode::ENTER {
+                    break;
                 }
-                redraw_input(st, &buf[..len]);
+                if sc == ScanCode::BACKSPACE {
+                    if len > 0 {
+                        len -= 1;
+                        while len > 0 && (buf[len] & 0xC0) == 0x80 { len -= 1; }
+                    }
+                    redraw_input(st, &buf[..len]);
+                }
             }
             Ok(None) => {
-                unsafe { st.boot_services().stall(10_000); }
+                st.boot_services().stall(10_000);
             }
             Err(_) => break,
             _ => {}
